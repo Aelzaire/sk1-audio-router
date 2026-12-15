@@ -1,57 +1,103 @@
 # Audio Router for the Ugoos SK1
 
-An Android app for the Ugoos SK1 that automatically switches audio between the **HDMI** and **optical (S/PDIF)** outputs depending on which app is in front, with an optional night schedule.
+Automatic, per-app switching between the **HDMI** and **optical (S/PDIF)** audio outputs on the Ugoos SK1, with an optional night schedule.
 
-Example use: a 5.1 system on HDMI and wireless stereo headphones on optical. Movie apps go to the headphones at night, YouTube stays on the speakers, and everything else plays through both.
+The setup it was built for: a 5.1 system on HDMI and wireless stereo headphones on optical. Movies go to the headphones at night so nobody gets woken up, YouTube stays on the speakers, and anything else plays through both. Every app is configurable, and the outputs can be renamed if the setup changes.
 
-Built for a TV remote (D-pad focus rings, big targets), and it also works with touch.
+Made for the TV remote (D-pad navigation, large focus rings) and also works with touch.
+
+## Why this exists
+
+The SK1 plays audio on HDMI and optical at the same time, and Android has no built-in way to pick an output per app. There's a second problem too: with surround turned on, the box sends **Dolby Digital (AC3) to optical as a raw bitstream**, and most wireless headphone base stations can only play stereo PCM. The result is silent headphones unless surround is turned off by hand, which then downgrades the speakers.
+
+Audio Router does both jobs automatically, so you never touch the surround setting yourself.
 
 ## Features
 
-- **Per-app output.** Each app can be set to Default, optical only, HDMI only, or both.
-- **Default for everything else.** Unassigned apps, including the home screen, follow one setting (Both unless changed).
-- **Night schedule.** Separate Day and Night profiles with their own per-app choices and default, switched at set times (15-minute steps, can cross midnight). It also switches when the time is reached while an app is already open.
-- **Stereo for headphones.** In optical-only mode it can force Android's surround formats to *None*, so Dolby Digital (AC3) is decoded to stereo PCM instead of sent as a bitstream that stereo headphones can't play.
-- **Custom names and icons.** Each port can be renamed and given an icon (speaker, headphones, home theater, soundbar, TV, earbuds, HDMI port, optical port), and there are presets for common setups.
-- **On-screen notice** when it switches, drawn as an accessibility overlay so it shows over video.
+- **Per-app output.** Each app can use the Default, optical only, HDMI only, or both. Select an app in the list to cycle through the options.
+- **Default for everything else.** Unassigned apps, including the home screen, follow one setting (Both, unless you change it).
+- **Night schedule.** Separate ☀️ Day and 🌙 Night profiles, each with its own per-app choices and default. You set the times in 15-minute steps, and the range can cross midnight. When night starts or ends while an app is already open, it switches right then.
+- **Stereo for headphones.** In optical-only mode it sets Android's surround formats to *None*, so AC3 is decoded to stereo PCM for optical. Your normal surround setting is saved and put back when you leave that mode.
+- **Custom names and icons.** Each port can be named after whatever is plugged into it, with an icon to match (speaker, headphones, home theater, soundbar, TV, earbuds, HDMI port, optical port). Six presets cover common setups, including a swapped one.
+- **On-screen notice** for each switch (e.g. "🎧 Headphones", "🌙 Night: Headphones"). It can be turned off.
 
 ## Requirements
 
-- Ugoos SK1 on Android 14 firmware (developed on the Ugoos Android 14 v2.x builds). Other Amlogic boxes with the same mixer controls may work.
-- **Root on**: Settings → Ugoos Settings → Root.
-
-## How it works
-
-Switching is done as root with the Amlogic ALSA mixer (`tinymix`) and the Android global settings:
-
-| Mode | Commands |
-|---|---|
-| Optical only | `tinymix 'Audio spdif mute' 0`, `tinymix 'Audio hdmi-out mute' 1`, and (stereo-only device) `settings put global encoded_surround_output 1` |
-| HDMI only | `tinymix 'Audio hdmi-out mute' 0`, `tinymix 'Audio spdif mute' 1`, restore surround setting |
-| Both | unmute both, restore surround setting |
-
-The user's normal `encoded_surround_output` value (Automatic `0` / Manual `3` / ...) is saved before optical-only mode changes it, and put back afterwards.
-
-An `AccessibilityService` listens for window changes. It only reacts to openable apps (launcher/leanback/home activities) and their real activities, so popups, overlays and volume panels don't trigger switches. The service enables itself through root (`settings put secure enabled_accessibility_services ...`), which also avoids Android's restricted-settings block for sideloaded apps.
-
-Notes from testing on the SK1:
-- With HDMI muted, the box keeps the mute through seeks, new titles and app restarts.
-- With surround formats set to None, AC3 content is sent to optical as stereo PCM. E-AC3 is always downmixed for optical, since optical can't carry it.
-- Apps check the surround setting when playback starts, so a switch in the middle of AC3 playback needs a playback restart before optical gets stereo.
+- **Ugoos SK1** on the Android 14 firmware (developed on the Ugoos Android 14 v2.x builds). Other Amlogic boxes with the same mixer control names may work, but they're untested.
+- **Root turned on**: Settings → Ugoos Settings → Root.
 
 ## Install
 
-Grab `AudioRouter.apk` from a release or build it, then install it, for example with `adb install -r AudioRouter.apk` or from a file manager on the box.
+1. Get `AudioRouter.apk` from the [Releases](../../releases) page, or [build it](#build).
+2. Install it on the SK1, for example:
+   - `adb install -r AudioRouter.apk`, or
+   - copy it over (USB stick, Send Files to TV, network share) and open it in a file manager.
 
-First run:
-1. Open Audio Router and grant root if asked.
-2. Press **Turn on background service**.
-3. Pick an output for each app in the list (select an app to cycle through the options).
-4. Optional: set up the night schedule and the names in **Outputs, icons & presets**.
+## First run
+
+1. Open **Audio Router** and grant root if asked.
+2. Press **Turn on background service**. The status dot turns green. (The app turns its own service on through root, so you don't have to dig through Android's accessibility settings.)
+3. In the app list, select each app to choose its output: Default → optical → HDMI → Both.
+4. Set **Apps not set here use** for everything you didn't choose.
+5. Optional:
+   - **Night schedule:** turn it on, set the times, then adjust the 🌙 Night tab.
+   - **Outputs, icons & presets:** rename the outputs or pick a preset.
+6. Use the **Switch now (test)** buttons to check each mode.
+
+## How it works
+
+The switch is done as root, using the Amlogic mixer (`tinymix`) and one Android setting:
+
+| Mode | What it runs |
+|---|---|
+| Optical only | `tinymix 'Audio spdif mute' 0` · `tinymix 'Audio hdmi-out mute' 1` · `settings put global encoded_surround_output 1` (only when the optical device is set as stereo-only) |
+| HDMI only | `tinymix 'Audio hdmi-out mute' 0` · `tinymix 'Audio spdif mute' 1` · restore your surround setting |
+| Both | unmute both · restore your surround setting |
+
+The app saves your normal `encoded_surround_output` value (`0` Automatic, `3` Manual, and so on) before optical-only mode changes it, and puts it back afterwards.
+
+An Android accessibility service watches which app is in front. To avoid switching at the wrong moments, it only reacts to apps you can open (or the home screen) and to their real screens. Permission popups, overlays and the volume panel are ignored. A timer checks the night schedule every 20 seconds.
+
+### Notes from testing on the SK1
+
+- The HDMI mute holds through seeking, new titles and force-closing apps.
+- For E-AC3 (Dolby Digital Plus), the box always sends a stereo downmix to optical, because optical can't carry E-AC3. Plain AC3 is passed through as-is unless surround is set to None.
+- Apps only check the surround setting when playback **starts**. If a switch happens mid-movie (for example when the night schedule kicks in), restart playback so optical gets stereo.
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| Background service shows "off" | Press **Turn on background service** again. If it still shows off, check that root is on in Ugoos Settings. |
+| Root access shows "not available" | Turn on Settings → Ugoos Settings → Root, then reopen the app. If root is set to ask per app, approve the prompt. |
+| Headphones are silent on some movies | That content is probably AC3 and surround wasn't set to None when playback started. Restart playback, and check that **Stereo-only device** is on for the optical output. |
+| Speakers stay on after switching | Check that the app has a choice in the profile that's currently active (Day or Night). The status panel shows which one is in use. |
+| No sound anywhere | Press **Both** under Switch now, or turn auto-switching off, which also unmutes everything. |
+
+### Reporting a problem
+
+Run the diagnostics script on the box, ideally while the problem is happening, and attach the output to a [bug report](../../issues/new?template=bug_report.md):
+
+```sh
+adb push tools/diagnose.sh /data/local/tmp/
+adb shell su -c "sh /data/local/tmp/diagnose.sh"
+```
+
+It prints the mixer state, the surround setting, whether the service is on, the app in front, and Audio Router's saved settings.
+
+## Uninstalling
+
+Turn **Auto-switching** off first. That unmutes both outputs and puts your surround setting back. If you've already uninstalled, run this to reset everything:
+
+```sh
+adb shell su -c "tinymix 'Audio hdmi-out mute' 0; tinymix 'Audio spdif mute' 0; settings put global encoded_surround_output 0"
+```
+
+(Use `3` instead of `0` at the end if you had surround on Manual.)
 
 ## Build
 
-No Gradle needed, just the Android build tools:
+No Gradle needed, just the Android command-line build tools:
 
 ```sh
 BUILD_TOOLS=~/Android/Sdk/build-tools/35.0.0 \
@@ -60,20 +106,23 @@ KEYSTORE=~/keys/audiorouter.keystore KEYSTORE_PASS=yourpass \
 ./build.sh
 ```
 
-Build-tools **35 or newer** is needed: the d8 in 34 crashes on class files from newer JDKs.
-
-Signing keys are not included. An update only installs over an existing copy if it's signed with the same key.
-
-Icons are generated by the scripts in `tools/` (Pillow): `python3 tools/make_output_icons.py`, `python3 tools/make_launcher_icons.py`.
+- Use build-tools **35 or newer**. The `d8` in build-tools 34 crashes on class files from recent JDKs.
+- Use JDK 17 or newer.
+- **Signing keys are not in this repo.** Android only installs an update over an existing copy if it's signed with the same key, so keep your keystore safe. If `KEYSTORE` doesn't exist, `build.sh` generates a new key there.
+- The icons are generated with Pillow: `python3 tools/make_output_icons.py` and `python3 tools/make_launcher_icons.py`.
 
 ## Project layout
 
 ```
 src/com/sk1/audiorouter/
-  RouterService.java    accessibility service: foreground app + schedule tick + notice overlay
-  Router.java           settings, profiles, schedule, and the root switch commands
-  Root.java             runs su -c scripts with a timeout
+  RouterService.java    accessibility service: app in front, schedule timer, on-screen notice
+  Router.java           settings, Day/Night profiles, schedule, and the root switch commands
+  Root.java             runs `su -c` scripts with a timeout
   MainActivity.java     status, settings, schedule, Day/Night app picker
   OutputsActivity.java  output names, icons, presets, stereo-only toggle
   Icons.java, Ui.java   icon set and shared TV styling
+res/                    launcher icon, TV banner, output icons, accessibility config
+tools/                  icon generators and diagnose.sh
 ```
+
+See [CHANGELOG.md](CHANGELOG.md) for version history.
