@@ -137,6 +137,8 @@ public class MainActivity extends Activity {
         left.addView(btnNotices);
         left.addView(Ui.button(this, "Outputs, icons & presets…",
                 v -> startActivity(new Intent(this, OutputsActivity.class))));
+        left.addView(Ui.button(this, "Diagnostics & tools…",
+                v -> startActivity(new Intent(this, DiagnosticsActivity.class))));
 
         left.addView(Ui.section(this, "Night schedule"));
         btnSchedule = Ui.button(this, "", v -> {

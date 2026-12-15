@@ -23,3 +23,6 @@ Android app (plain Java, no Gradle, no AndroidX) that switches audio between HDM
 
 ## Settings (SharedPreferences "router")
 `app:<pkg>` / `night:<pkg>` = H (optical) / S (HDMI) / B (both); `defaultMode`, `nightDefault`; `nightOn`, `nightStart`, `nightEnd` (minutes); `hdmiName`, `hdmiIcon`, `optName`, `optIcon`, `forceStereo`; `speakerSurround` (saved normal surround value). Keep these keys backward compatible.
+
+## Open work: optical lip-sync offset
+The owner's headphones (on optical) lag the picture slightly in Jellyfin. YouTube seemed fine. The fix has to make apps hold back the video (report extra output latency), not delay the audio. Candidates: Android's additional output device delay (needs HAL support), or an Amlogic HAL parameter/property. Ask for the Diagnostics report (v1.3+) and look at the "delay/latency strings" and properties sections to find what the HAL supports before building anything.

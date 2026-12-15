@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3
+- **Diagnostics & tools** screen. It collects the audio driver's delay/latency options, properties, mixer state and AudioFlinger latency as root, read-only, and saves the report to Downloads.
+- **Network ADB** switch: turns on ADB over Ethernet or Wi-Fi on port 5555 (no pairing code needed), and it stays on after a reboot. Useful because Android's own Wireless debugging needs Wi-Fi.
+
 ## 1.2
 - Night schedule with separate Day and Night profiles (per-app choices and default for each). Switches at the set time even if an app is already open.
 - "Copy Day → Night" button. The Night profile starts as a copy of Day the first time the schedule is turned on.

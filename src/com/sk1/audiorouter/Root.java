@@ -17,6 +17,10 @@ final class Root {
     }
 
     static Result run(String script) {
+        return run(script, 20);
+    }
+
+    static Result run(String script, int timeoutSec) {
         Process p = null;
         try {
             p = new ProcessBuilder("su", "-c", script).redirectErrorStream(true).start();
@@ -33,7 +37,7 @@ final class Root {
             });
             reader.start();
             // Long enough for a SuperSU grant prompt if root is set to ask.
-            boolean done = p.waitFor(20, TimeUnit.SECONDS);
+            boolean done = p.waitFor(timeoutSec, TimeUnit.SECONDS);
             if (!done) {
                 p.destroy();
                 return new Result(false, "Timed out waiting for root access");

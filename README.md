@@ -20,6 +20,7 @@ Audio Router does both jobs automatically, so you never touch the surround setti
 - **Stereo for headphones.** In optical-only mode it sets Android's surround formats to *None*, so AC3 is decoded to stereo PCM for optical. Your normal surround setting is saved and put back when you leave that mode.
 - **Custom names and icons.** Each port can be named after whatever is plugged into it, with an icon to match (speaker, headphones, home theater, soundbar, TV, earbuds, HDMI port, optical port). Six presets cover common setups, including a swapped one.
 - **On-screen notice** for each switch (e.g. "🎧 Headphones", "🌙 Night: Headphones"). It can be turned off.
+- **Diagnostics & tools.** One button collects a report for troubleshooting and saves it to Downloads, and a switch turns on ADB over Ethernet.
 
 ## Requirements
 
@@ -76,7 +77,11 @@ An Android accessibility service watches which app is in front. To avoid switchi
 
 ### Reporting a problem
 
-Run the diagnostics script on the box, ideally while the problem is happening, and attach the output to a [bug report](../../issues/new?template=bug_report.md):
+The easiest way is in the app: **Diagnostics & tools → Run diagnostics → Save to Downloads**. Then attach the text file to a [bug report](../../issues/new?template=bug_report.md). No ADB needed.
+
+The same screen has a **Network ADB** switch. It turns on ADB over Ethernet on port 5555, which Android's own "Wireless debugging" can't do because it requires Wi-Fi.
+
+From a computer, the script version works too:
 
 ```sh
 adb push tools/diagnose.sh /data/local/tmp/
@@ -120,6 +125,7 @@ src/com/sk1/audiorouter/
   Root.java             runs `su -c` scripts with a timeout
   MainActivity.java     status, settings, schedule, Day/Night app picker
   OutputsActivity.java  output names, icons, presets, stereo-only toggle
+  DiagnosticsActivity.java  read-only root probe saved to Downloads, network ADB switch
   Icons.java, Ui.java   icon set and shared TV styling
 res/                    launcher icon, TV banner, output icons, accessibility config
 tools/                  icon generators and diagnose.sh
