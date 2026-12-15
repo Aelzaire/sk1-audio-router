@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Audio Router</string>
+    <string name="service_name">Audio Router</string>
+    <string name="service_desc">Switches audio between the HDMI speakers and the optical headphones based on which app is open.</string>
+</resources>

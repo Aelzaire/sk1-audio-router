@@ -1,0 +1,12 @@
+# Build output
+build/
+*.apk
+*.idsig
+
+# Signing keys: never commit these
+*.keystore
+*.jks
+*.p12
+keystore.properties
+
+tools/icons_preview.png
