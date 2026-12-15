@@ -18,6 +18,7 @@ Audio Router does both jobs automatically, so you never touch the surround setti
 - **Default for everything else.** Unassigned apps, including the home screen, follow one setting (Both, unless you change it).
 - **Night schedule.** Separate ☀️ Day and 🌙 Night profiles, each with its own per-app choices and default. You set the times in 15-minute steps, and the range can cross midnight. When night starts or ends while an app is already open, it switches right then.
 - **Stereo for headphones.** In optical-only mode it sets Android's surround formats to *None*, so AC3 is decoded to stereo PCM for optical. Your normal surround setting is saved and put back when you leave that mode.
+- **Lip sync for headphones.** If the optical device lags the picture, set a value once and the app applies it automatically whenever optical is the only output.
 - **Custom names and icons.** Each port can be named after whatever is plugged into it, with an icon to match (speaker, headphones, home theater, soundbar, TV, earbuds, HDMI port, optical port). Six presets cover common setups, including a swapped one.
 - **On-screen notice** for each switch (e.g. "🎧 Headphones", "🌙 Night: Headphones"). It can be turned off.
 - **Diagnostics & tools.** One button collects a report for troubleshooting and saves it to Downloads, and a switch turns on ADB over Ethernet.
@@ -55,6 +56,8 @@ The switch is done as root, using the Amlogic mixer (`tinymix`) and one Android 
 | HDMI only | `tinymix 'Audio hdmi-out mute' 0` · `tinymix 'Audio spdif mute' 1` · restore your surround setting |
 | Both | unmute both · restore your surround setting |
 
+In optical-only mode the app also sets `vendor.media.audio.hal.ms12.pcmout` to your lip-sync value, and puts it back to `15` in the other modes. The Amlogic audio driver adds this number (in ms) to the latency it reports for PCM audio, and players like Jellyfin and YouTube time the picture from that. Lower values bring the sound earlier compared to the picture. On the developer's setup (wireless headphones on optical), `-75` lined up well.
+
 The app saves your normal `encoded_surround_output` value (`0` Automatic, `3` Manual, and so on) before optical-only mode changes it, and puts it back afterwards.
 
 An Android accessibility service watches which app is in front. To avoid switching at the wrong moments, it only reacts to apps you can open (or the home screen) and to their real screens. Permission popups, overlays and the volume panel are ignored. A timer checks the night schedule every 20 seconds.
@@ -73,6 +76,7 @@ An Android accessibility service watches which app is in front. To avoid switchi
 | Root access shows "not available" | Turn on Settings → Ugoos Settings → Root, then reopen the app. If root is set to ask per app, approve the prompt. |
 | Headphones are silent on some movies | That content is probably AC3 and surround wasn't set to None when playback started. Restart playback, and check that **Stereo-only device** is on for the optical output. |
 | Speakers stay on after switching | Check that the app has a choice in the profile that's currently active (Day or Night). The status panel shows which one is in use. |
+| Headphones lag the picture (or run ahead) | Outputs → **Lip sync value**. Lower numbers bring the sound earlier. Skip back a few seconds in the video after changing it. |
 | No sound anywhere | Press **Both** under Switch now, or turn auto-switching off, which also unmutes everything. |
 
 ### Reporting a problem

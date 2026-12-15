@@ -27,7 +27,7 @@ public class OutputsActivity extends Activity {
         {"HDMI", "hdmi", "Optical", "optical"},
     };
 
-    private TextView hdmiName, hdmiIcon, optName, optIcon, optStereo, preview;
+    private TextView hdmiName, hdmiIcon, optName, optIcon, optStereo, syncBtn, preview;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +74,14 @@ public class OutputsActivity extends Activity {
                 "Leave this on for headphones and anything else that can't decode Dolby or DTS. "
                 + "Turn it off if you later plug in a receiver or soundbar that can.", 13, Ui.MUTED, false);
         left.addView(stereoNote);
+
+        left.addView(Ui.section(this, "Lip sync (optical only)"));
+        syncBtn = Ui.button(this, "", v -> pickSync());
+        left.addView(syncBtn);
+        left.addView(Ui.text(this,
+                "Fixes sound lagging behind the picture when the optical output is the only one playing. "
+                + "Lower numbers bring the sound earlier. " + Router.SYNC_DEFAULT + " is the box's normal value. "
+                + "After changing it, skip back a few seconds in your video to see the result.", 13, Ui.MUTED, false));
 
         left.addView(Ui.section(this, "Preview"));
         preview = Ui.text(this, "", 16, Ui.TEXT, false);
@@ -140,10 +148,35 @@ public class OutputsActivity extends Activity {
         optStereo.setText("Stereo-only device (forces surround off when it's the only output):  "
                 + (Router.opticalStereoOnly(this) ? "On" : "Off"));
 
+        int sv = Router.syncValue(this);
+        syncBtn.setText("Lip sync value:  " + sv + (sv == Router.SYNC_DEFAULT ? "  (normal)" : ""));
+
         preview.setText("App choices will read:\n"
                 + "•  " + Router.label(this, Router.OPTICAL) + "\n"
                 + "•  " + Router.label(this, Router.HDMI) + "\n"
                 + "•  " + Router.label(this, Router.BOTH));
+    }
+
+    private void pickSync() {
+        final int min = -300, max = 200, step = 5;
+        final int n = (max - min) / step + 1;
+        final String[] labels = new String[n];
+        int current = Router.syncValue(this), checked = 0;
+        for (int i = 0; i < n; i++) {
+            int v = min + i * step;
+            labels[i] = (v > 0 ? "+" : "") + v + (v == Router.SYNC_DEFAULT ? "   (normal)" : "");
+            if (v == current) checked = i;
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Lip sync for " + Router.opticalName(this))
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    Router.setSyncValue(this, min + which * step);
+                    Router.reapplyIfOptical(this);
+                    d.dismiss();
+                    refresh();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void rename(final boolean hdmi) {

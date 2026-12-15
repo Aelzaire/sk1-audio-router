@@ -24,5 +24,9 @@ Android app (plain Java, no Gradle, no AndroidX) that switches audio between HDM
 ## Settings (SharedPreferences "router")
 `app:<pkg>` / `night:<pkg>` = H (optical) / S (HDMI) / B (both); `defaultMode`, `nightDefault`; `nightOn`, `nightStart`, `nightEnd` (minutes); `hdmiName`, `hdmiIcon`, `optName`, `optIcon`, `forceStereo`; `speakerSurround` (saved normal surround value). Keep these keys backward compatible.
 
-## Open work: optical lip-sync offset
-The owner's headphones (on optical) lag the picture slightly in Jellyfin. YouTube seemed fine. The fix has to make apps hold back the video (report extra output latency), not delay the audio. Candidates: Android's additional output device delay (needs HAL support), or an Amlogic HAL parameter/property. Ask for the Diagnostics report (v1.3+) and look at the "delay/latency strings" and properties sections to find what the HAL supports before building anything.
+## Lip sync (done in 1.4)
+- `vendor.media.audio.hal.ms12.pcmout` (firmware default 15) changes A/V sync for PCM output live: the HAL adds it to the reported latency, and players re-time the picture after a seek. Lower = sound earlier compared to the picture. The owner's sweet spot is -75 for Jellyfin on the optical headphones.
+- Tested with no visible effect: `vendor.media.audio.hal.latency.pcm`, `vendor.media.audio.hal.hwsync_latency.pcm`.
+- `hal_param_out_dev_delay_time_ms` (value = type<<16 | ms) is the Amlogic *audio delay* buffer. It delays sound, which is the wrong direction for a lagging device.
+- Settings key: `syncPcmout` (int). Network ADB: `netAdb` (bool), re-applied by RouterService on connect, because `persist.adb.tcp.port` doesn't stick on this firmware.
+- Not yet checked: whether YouTube needs the same value. If it doesn't, a per-app offset fits the existing picker.

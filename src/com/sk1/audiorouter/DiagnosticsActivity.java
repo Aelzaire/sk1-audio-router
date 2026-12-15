@@ -59,6 +59,8 @@ public class DiagnosticsActivity extends Activity {
         + "done\n"
         + "echo; echo \"=== Network ADB ===\"\n"
         + "echo \"service.adb.tcp.port=$(getprop service.adb.tcp.port) persist.adb.tcp.port=$(getprop persist.adb.tcp.port)\"\n"
+        + "echo; echo \"=== Lip sync ===\"\n"
+        + "echo \"vendor.media.audio.hal.ms12.pcmout=$(getprop vendor.media.audio.hal.ms12.pcmout)\"\n"
         + "echo; echo \"=== done ===\"\n";
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -103,7 +105,7 @@ public class DiagnosticsActivity extends Activity {
         left.addView(Ui.section(this, "Network ADB"));
         left.addView(Ui.text(this, "Lets a phone or computer connect with ADB over Ethernet or Wi-Fi on port 5555, "
                 + "no pairing code needed. The TV still asks you to allow each new device. "
-                + "Stays on after a reboot until you turn it off.", 14, Ui.MUTED, false));
+                + "Stays on after a restart (the background service turns it back on) until you turn it off.", 14, Ui.MUTED, false));
         adbStatus = Ui.text(this, "", 16, Ui.TEXT, false);
         left.addView(adbStatus);
         btnAdb = Ui.button(this, "", v -> toggleAdb());
@@ -202,6 +204,7 @@ public class DiagnosticsActivity extends Activity {
     private void toggleAdb() {
         btnAdb.setText("Working…");
         final boolean turnOn = !adbOn;
+        Router.setNetAdbWanted(this, turnOn);
         new Thread(() -> {
             String port = turnOn ? "5555" : "0";
             Root.run("settings put global adb_enabled 1; "

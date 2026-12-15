@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4
+- **Lip sync for the optical output** (Outputs screen). Sets how much latency the box reports for PCM audio (`vendor.media.audio.hal.ms12.pcmout`), so players hold the picture back to match the headphones. It's only applied while optical is the only output, and the normal value (15) is restored otherwise.
+- Network ADB now comes back after a restart. The background service turns it back on, because Android doesn't keep the port setting.
+- Diagnostics report includes the current lip-sync value.
+
 ## 1.3
 - **Diagnostics & tools** screen. It collects the audio driver's delay/latency options, properties, mixer state and AudioFlinger latency as root, read-only, and saves the report to Downloads.
 - **Network ADB** switch: turns on ADB over Ethernet or Wi-Fi on port 5555 (no pairing code needed), and it stays on after a reboot. Useful because Android's own Wireless debugging needs Wi-Fi.

@@ -171,6 +171,36 @@ final class Router {
     static boolean opticalStereoOnly(Context c) { return prefs(c).getBoolean("forceStereo", true); }
     static void setOpticalStereoOnly(Context c, boolean on) { prefs(c).edit().putBoolean("forceStereo", on).apply(); }
 
+    // ---- lip sync for the optical output -----------------------------------
+    // The Amlogic HAL adds vendor.media.audio.hal.ms12.pcmout (ms) to the latency it
+    // reports for PCM output, and players time the picture from that. Lower values make
+    // the sound land earlier relative to the picture. Firmware default on the SK1 is 15.
+    // It's set only while optical is the only output, and put back otherwise.
+
+    static final String SYNC_PROP = "vendor.media.audio.hal.ms12.pcmout";
+    static final int SYNC_DEFAULT = 15;
+
+    static int syncValue(Context c) { return prefs(c).getInt("syncPcmout", SYNC_DEFAULT); }
+
+    static void setSyncValue(Context c, int v) { prefs(c).edit().putInt("syncPcmout", v).apply(); }
+
+    /** Re-applies the current mode right away if optical-only is active, so a new value takes effect. */
+    static void reapplyIfOptical(Context c) {
+        if (OPTICAL.equals(appliedMode)) request(c, OPTICAL, true, null);
+    }
+
+    // ---- network ADB ------------------------------------------------------
+
+    static boolean netAdbWanted(Context c) { return prefs(c).getBoolean("netAdb", false); }
+    static void setNetAdbWanted(Context c, boolean on) { prefs(c).edit().putBoolean("netAdb", on).apply(); }
+
+    /** Turns ADB-over-network on (port 5555) unless it already is. Used after a reboot. */
+    static void ensureNetAdb() {
+        EXEC.execute(() -> Root.run(
+            "[ \"$(getprop service.adb.tcp.port)\" = 5555 ] || "
+            + "{ settings put global adb_enabled 1; setprop service.adb.tcp.port 5555; stop adbd; start adbd; }", 30));
+    }
+
     static String label(Context c, String mode) {
         if (OPTICAL.equals(mode)) return opticalName(c);
         if (HDMI.equals(mode)) return hdmiName(c);
@@ -214,7 +244,8 @@ final class Router {
             r = Root.run(
                 "cur=$(settings get global encoded_surround_output); echo \"CUR=$cur\"; "
                 + MUTE_OPTICAL + "0 && " + MUTE_HDMI + "1 && "
-                + (stereo ? "settings put global encoded_surround_output 1" : restore));
+                + (stereo ? "settings put global encoded_surround_output 1" : restore)
+                + " && setprop " + SYNC_PROP + " " + syncValue(c));
             // Remember the normal surround setting so it can be put back later.
             for (String line : r.out.split("\n")) {
                 if (line.startsWith("CUR=")) {
@@ -226,7 +257,8 @@ final class Router {
             }
         } else {
             String optical = HDMI.equals(mode) ? "1" : "0";
-            r = Root.run(MUTE_HDMI + "0 && " + MUTE_OPTICAL + optical + " && " + restore);
+            r = Root.run(MUTE_HDMI + "0 && " + MUTE_OPTICAL + optical + " && " + restore
+                + " && setprop " + SYNC_PROP + " " + SYNC_DEFAULT);
         }
         lastError = r.ok ? "" : r.out.trim();
         return r.ok;

@@ -64,6 +64,8 @@ public class RouterService extends AccessibilityService {
         } catch (Exception ignoredEx) {
         }
         syncToCurrentApp(0);
+        // Android forgets the network ADB port on reboot, so put it back if it was turned on.
+        if (Router.netAdbWanted(this)) Router.ensureNetAdb();
         main.removeCallbacks(scheduleTick);
         main.post(scheduleTick);
     }
